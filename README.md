@@ -1,0 +1,89 @@
+# u-corridor-nav2：Jetson 本機 ROS 2 Foxy 導航
+
+此專案在 Jetson 本機的 Ubuntu 20.04 / ROS 2 Foxy 執行，不使用 Docker。啟動程式會載入地圖、X10 雷射、WheelTec 底盤 bridge、機器人 TF、AMCL 與 Nav2。預設地圖是 `maps/map_20261212_034225.yaml`。
+
+Nav2 的速度先發布到 `/nav2_cmd_vel`。預設不接到底盤；只有啟動時指定 `enable_motion:=true`，才會透過本專案的 `velocity_relay` 將受限速的命令送到 `/cmd_vel`。
+
+## 建置
+
+本機需要 `/opt/ros/foxy`、`ros-foxy-navigation2`、`ros-foxy-nav2-bringup`、`/home/yu/robot_ws` 的雷射驅動，以及相鄰 `native_foxy/u-corridor-slam` 的底盤 bridge 和 URDF。終端機不要混入 Humble 工作區。
+
+```bash
+source /opt/ros/foxy/setup.bash
+source /home/yu/robot_ws/install/setup.bash
+source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
+cd /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2
+colcon build --symlink-install
+```
+
+## 啟動前檢查
+
+雷射使用 `eth1`、裝置 IP `192.168.1.200`、UDP 2368/2369；底盤設定為 `/dev/ttyACM0`、115200 baud。確認沒有另一份雷射驅動、底盤 bridge、SLAM 或巡檢程式佔用硬體。
+
+```bash
+ls -l /dev/ttyACM0
+id -nG                    # 應包含 dialout
+ip -brief addr show eth1
+ping -c 2 192.168.1.200
+```
+
+## 啟動與使用
+
+每次開新終端機都先載入同一套 Foxy 環境：
+
+```bash
+source /opt/ros/foxy/setup.bash
+source /home/yu/robot_ws/install/setup.bash
+source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
+source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/install/setup.bash
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export ROS_LOCALHOST_ONLY=1
+export ROS_DOMAIN_ID=42
+```
+
+本機同時有其他 ROS 2 程式時，上面兩個設定讓這套 Foxy 節點只在本機、獨立的 domain 42 通訊。啟動 launch、執行 `ros2 topic`／`ros2 action` 的每個終端機都要設定成相同值；雷射的乙太網路 UDP 連線不受 `ROS_LOCALHOST_ONLY` 影響。2026-12-15 曾因未隔離 DDS 通訊而卡在 `Configuring map_server`，RViz 無法顯示地圖；加入設定並重新啟動後，地圖已載入並在 RViz 顯示。若 Foxy 動作服務仍發現不到，可在所有本機 Foxy 終端機一致地改用未占用的 domain，例如 `ROS_DOMAIN_ID=43`，再重新啟動。
+
+只驗證地圖、定位與規劃，車子不會因 Nav2 目標而行駛：
+
+```bash
+ros2 launch u_corridor_nav2 native_nav2.launch.py use_rviz:=true
+```
+
+已確認場地安全、準備讓 Nav2 目標控制車子時：
+
+```bash
+ros2 launch u_corridor_nav2 native_nav2.launch.py use_rviz:=true enable_motion:=true
+```
+
+啟動後在 RViz 按 **2D Pose Estimate**，在地圖上按住車子的實際位置，朝車頭方向拖出箭頭並放開。AMCL 收到初始姿態後才會發布 `map → odom`；在此之前，global costmap 等待 `map` TF 是預期現象。等 Navigation 顯示 active、雷射點與地圖牆線大致對齊，再使用 **Navigation2 Goal** 設定目標。`enable_motion:=true` 時車子會行駛；預設模式不會。結束時在啟動 launch 的終端機按 Ctrl+C。
+
+RViz 的 Navigation 2 面板可能顯示 `Navigation: active`、`Localization: inactive`。本專案用同一個 `lifecycle_manager_navigation` 管理 AMCL 與導航，沒有面板另外尋找的 `lifecycle_manager_localization`。AMCL 的實際狀態應以 lifecycle 服務及 `map → base_link` TF 判斷。
+
+另一個已載入相同環境的終端機可檢查：
+
+```bash
+ros2 topic hz /x10/scan
+ros2 topic hz /odom
+ros2 run tf2_ros tf2_echo map base_link
+```
+
+若要使用另一張地圖，把 `.yaml` 與它引用的 `.pgm` 或其他影像檔放到 `src/u_corridor_nav2/maps/`，修改 `src/u_corridor_nav2/launch/native_nav2.launch.py` 的 `map_yaml` 檔名，重新執行 `colcon build --symlink-install` 後再啟動。Launch 會從已安裝的套件目錄載入地圖，不依賴本機使用者路徑。
+
+## 行駛模式的限制與保護
+
+`velocity_relay` 只在 `enable_motion:=true` 時啟動，並且只有 `/x10/scan`、`/odom` 和 Nav2 速度命令都持續更新時才轉送非零速度。前進上限是 0.10 m/s、轉向上限是 0.12 rad/s，不轉送倒車速度。前方約 ±20° 內最近有效量測小於 0.65 m 時停止前進；周圍任何有效量測小於 0.40 m 時停止所有移動。雷射或里程計逾時 0.6 秒、Nav2 命令逾時 0.4 秒，或 `/cmd_vel` 出現另一個發布者時，也會送出零速度。底盤 bridge 另有 0.5 秒命令逾時。這些數值可在 `src/u_corridor_nav2/config/nav2_params.yaml` 的 `velocity_relay` 區塊調整。
+
+目前使用本專案的 `navigate_with_recovery.xml` 行為樹：先規劃並追蹤，追蹤失敗時才清除 costmap、執行恢復並重算路徑。此設定避免 Foxy 預設每秒重規劃時在實車測試中出現的 `send_goal failed`。它不會在追蹤中持續更新全域路徑；遇到動態障礙時，局部 costmap 仍會阻擋路徑，但完整恢復行為尚未做實車驗證。
+
+`robot_radius: 0.25` m、膨脹半徑 0.45 m，以及 DWB 的速度與加速度仍是初始設定。URDF 車體碰撞盒的角落旋轉半徑約 0.30 m，已大於目前 `robot_radius`；下次進入狹窄走廊前應量測完整車體與輪子、修正 footprint，並核對雷射外參、里程計尺度與急停。
+
+## 2026-12-14 本機驗證結果
+
+- 地圖 864 × 782、解析度 0.05 m 載入成功；雷射 `/x10/scan` 約 12 Hz，里程計 `/odom` 約 20 Hz，`odom → base_link → laser_link` 與定位後的 `map → base_link` TF 可查到。
+- 七個 Nav2 lifecycle 節點均進入 active。`ComputePathToPose`、直接 `FollowPath` 和短距離完整 `NavigateToPose` 都有成功結果。
+- 實車低速前進測試約 8 cm；直接 `FollowPath` 前進約 37 cm。修改行為樹與局部控制器到點距離後，`enable_motion:=true` 的完整 `NavigateToPose` 一次成功，里程計前進約 37 cm，日誌顯示 `Reached the goal!` 和 `Navigation succeeded`。
+- 停車後連續 5 秒觀測到 `/cmd_vel` 線速度及轉速皆為零，里程計線速度為零。本次只測鄰近直線目標，尚未測完整 U 型走廊、動態障礙與長距離定位精度。
+
+## 2026-12-15 正方形實車測試
+
+入口、底邊、右邊與頂邊已成功行駛；左側走廊因雷射周圍距離約 0.383 m，低於目前 0.40 m 安全門檻而停止，尚未繞完一圈，也未回到原出發點。導航程序已關閉。完整路段、停車位置、地圖門檻修正及下次檢查項目見 [測試報告](test_report_2026-12-15.md)。
