@@ -87,3 +87,19 @@ ros2 run tf2_ros tf2_echo map base_link
 ## 2026-12-15 正方形實車測試
 
 入口、底邊、右邊與頂邊已成功行駛；左側走廊因雷射周圍距離約 0.383 m，低於目前 0.40 m 安全門檻而停止，尚未繞完一圈，也未回到原出發點。導航程序已關閉。完整路段、停車位置、地圖門檻修正及下次檢查項目見 [測試報告](test_report_2026-12-15.md)。
+
+## 導航改善與論文實驗工具
+
+架構與證據見 [系統分析](docs/system_architecture.md)，量測及底盤人工測試見 [實驗程序](docs/experiment_protocol.md)，CSV／Bag 與分析指令見 [資料說明](experiments/README.md)。候選參數尚未證明改善實車表現。
+
+```bash
+ros2 launch u_corridor_nav2 native_nav2.launch.py \
+  map:=/absolute/path/map.yaml \
+  params_file:=/absolute/path/nav2_dwb_speed_matched.yaml \
+  use_rviz:=true enable_motion:=false record_data:=true \
+  output_dir:=/absolute/path/experiments
+```
+
+預設選 speed_matched；nav2_params.yaml 保留原設定。完整實驗設定在 src/u_corridor_nav2/config：baseline 完全保留原參數；speed_matched 只匹配 DWB 上限；prediction 在速度匹配基礎上改 sim_time=3.0、vx_samples=10、vtheta_samples=21；alignment 在速度匹配基礎上改 PathAlign/GoalAlign=16/12、forward distance=0.3。enable_motion 預設 false。資料記錄可獨立 `ros2 run u_corridor_nav2 record_navigation_data --ros-args -p output_dir:=/absolute/path/experiments`。
+
+Relay 診斷為 /velocity_relay/diagnostics 的 std_msgs/String JSON，5 Hz，包含前左左右後及全周距離、原命令、最終命令、timeout、限幅及停止原因。安全門檻仍為前方 0.65 m、周圍 0.40 m。旋轉恢復仍可能被安全門檻阻擋。Footprint 必須用實測尺寸產生另存設定，詳見實驗程序。

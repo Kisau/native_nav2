@@ -1,5 +1,6 @@
 """Forward Nav2 velocity to the base only while sensors are fresh and clear."""
 
+import json
 import math
 import time
 
@@ -9,6 +10,7 @@ from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import String
 
 
 class VelocityRelay(Node):
@@ -39,6 +41,9 @@ class VelocityRelay(Node):
         self.front_clearance = 0.0
         self.surrounding_clearance = 0.0
         self.command = None
+        self.side_distances = {}
+        self.diagnostics = self.create_publisher(String, '/velocity_relay/diagnostics', 10)
+        self.last_diagnostic = 0.0
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.scan_sub = self.create_subscription(
             LaserScan, '/x10/scan', self.on_scan, qos)
@@ -59,6 +64,7 @@ class VelocityRelay(Node):
         self.front_clearance = min(front) if front else 0.0
         self.surrounding_clearance = min((distance for distance, _ in valid),
                                          default=0.0)
+        self.side_distances = {name: min((d for d, a in valid if abs(math.atan2(math.sin(a-center), math.cos(a-center))) < 0.785398), default=0.0) for name, center in [('left', math.pi/2), ('right', -math.pi/2), ('rear', math.pi)]}
         self.scan_time = time.monotonic()
 
     def on_odom(self, message):
@@ -88,6 +94,24 @@ class VelocityRelay(Node):
             output.angular.z = max(-self.max_angular_z,
                                    min(self.max_angular_z, self.command.angular.z))
         self.publisher.publish(output)
+        if now - self.last_diagnostic >= 0.2:
+            stale = {'scan_timeout': now-self.scan_time >= self.sensor_timeout,
+                     'odom_timeout': now-self.odom_time >= self.sensor_timeout,
+                     'command_timeout': now-self.command_time >= self.command_timeout}
+            reasons = [key for key, value in stale.items() if value]
+            if self.command is None: reasons.append('no_valid_command')
+            if self.surrounding_clearance < self.min_surrounding_clearance: reasons.append('surrounding_obstacle')
+            if self.front_clearance < self.min_front_clearance: reasons.append('front_obstacle')
+            if len(self.get_publishers_info_by_topic('/cmd_vel')) != 1: reasons.append('publisher_conflict')
+            raw = [self.command.linear.x, self.command.angular.z] if self.command else [0.0, 0.0]
+            data = dict(stale, front=self.front_clearance, surrounding=self.surrounding_clearance,
+                        **self.side_distances, raw_v=raw[0], raw_w=raw[1],
+                        output_v=output.linear.x, output_w=output.angular.z,
+                        stop_reason=';'.join(reasons) or 'clear',
+                        limited=raw != [output.linear.x, output.angular.z])
+            message = String(); message.data = json.dumps(data, allow_nan=False)
+            self.diagnostics.publish(message)
+            self.last_diagnostic = now
 
 
 def main(args=None):

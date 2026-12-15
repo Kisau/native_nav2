@@ -14,8 +14,8 @@ def generate_launch_description():
     bridge = Path(get_package_share_directory('wheeltec_uart_bridge'))
     lidar = Path(get_package_share_directory('lslidar_driver'))
     description = (patrol / 'urdf' / 'four_wheel_diff_bs_robot.urdf').read_text()
-    params = str(share / 'config' / 'nav2_params.yaml')
-    map_yaml = str(share / 'maps' / 'map_20261212_034225.yaml')
+    params = LaunchConfiguration('params_file')
+    map_yaml = LaunchConfiguration('map')
     # Nav2 speed is isolated while planning and localization are being checked.
     safe_velocity = [('cmd_vel', '/nav2_cmd_vel')]
     nav_nodes = [
@@ -43,8 +43,16 @@ def generate_launch_description():
                                          'bt_navigator', 'waypoint_follower']}]),
     ]
     return LaunchDescription([
+        DeclareLaunchArgument('map', default_value=str(share / 'maps' / 'map_20261212_034225.yaml')),
+        DeclareLaunchArgument('params_file', default_value=str(share / 'config' / 'nav2_dwb_speed_matched.yaml')),
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('enable_motion', default_value='false'),
+        DeclareLaunchArgument('record_data', default_value='false'),
+        DeclareLaunchArgument('output_dir', default_value='experiments'),
+        Node(package='u_corridor_nav2', executable='record_navigation_data',
+             parameters=[{'output_dir': LaunchConfiguration('output_dir'),
+                          'params_file': params, 'map_file': map_yaml}],
+             condition=IfCondition(LaunchConfiguration('record_data'))),
         Node(package='lslidar_driver', executable='lslidar_driver_node',
              namespace='x10', name='lslidar_driver_node', output='screen',
              parameters=[str(lidar / 'config' / 'lslidar_x10.yaml')]),
