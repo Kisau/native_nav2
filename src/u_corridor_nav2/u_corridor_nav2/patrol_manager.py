@@ -11,12 +11,20 @@ import rclpy
 import yaml
 from action_msgs.msg import GoalStatus
 from geometry_msgs.msg import PoseWithCovarianceStamped
+from lifecycle_msgs.srv import GetState
 from nav2_msgs.action import NavigateToPose
+from nav_msgs.msg import Odometry
 from rclpy.action import ActionClient
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
+from tf2_ros import Buffer, TransformException, TransformListener
 
+from .patrol_localization import pose_reason, stamp_seconds, transform_reason
 from .patrol_route import load_route, safety_reason
+from .ros_qos import amcl_pose_qos
 
 
 class PatrolManager(Node):
@@ -27,17 +35,69 @@ class PatrolManager(Node):
         self.output.parent.mkdir(parents=True, exist_ok=True)
         self.goal_timeout = goal_timeout
         self.safety_timeout = safety_timeout
-        self.pose_time = 0.0
+        self.pose = None
+        self.scan_time = 0.0
+        self.odom_time = 0.0
+        self.scan_source_time = 0.0
+        self.odom_source_time = 0.0
+        self.scan_valid = False
+        self.odom_valid = False
         self.diagnostic_time = 0.0
         self.diagnostic = None
+        self.amcl_active = False
+        self.lifecycle_time = 0.0
+        self.lifecycle_request_time = 0.0
+        self.lifecycle_future = None
         self.goal_handle = None
         self.action = ActionClient(self, NavigateToPose, '/navigate_to_pose')
-        self.create_subscription(PoseWithCovarianceStamped, '/amcl_pose', self.on_pose, 10)
+        self.lifecycle_client = self.create_client(GetState, '/amcl/get_state')
+        self.tf_buffer = Buffer(node=self)
+        self.tf_listener = TransformListener(self.tf_buffer, self, spin_thread=False)
+        self.create_subscription(PoseWithCovarianceStamped, '/amcl_pose', self.on_pose,
+                                 amcl_pose_qos())
+        self.create_subscription(LaserScan, '/x10/scan', self.on_scan, qos_profile_sensor_data)
+        self.create_subscription(Odometry, '/odom', self.on_odom, qos_profile_sensor_data)
         self.create_subscription(String, '/velocity_relay/diagnostics', self.on_diagnostic, 10)
 
     def on_pose(self, message):
         if message.header.frame_id == 'map':
-            self.pose_time = time.monotonic()
+            # Keep the source stamp. A transient-local replay is not a new estimate.
+            self.pose = message
+
+    def on_scan(self, message):
+        self.scan_time = time.monotonic()
+        self.scan_source_time = stamp_seconds(message.header.stamp)
+        self.scan_valid = (bool(message.header.frame_id) and
+                           any(math.isfinite(r) and message.range_min < r < message.range_max
+                               for r in message.ranges))
+
+    def on_odom(self, message):
+        self.odom_time = time.monotonic()
+        self.odom_source_time = stamp_seconds(message.header.stamp)
+        p = message.pose.pose.position
+        self.odom_valid = (message.header.frame_id == 'odom' and
+                           message.child_frame_id == 'base_link' and
+                           all(math.isfinite(v) for v in
+                               (p.x, p.y, message.twist.twist.linear.x,
+                                message.twist.twist.angular.z)))
+
+    def request_lifecycle(self):
+        now = time.monotonic()
+        if self.lifecycle_future is not None and not self.lifecycle_future.done():
+            return
+        if now - self.lifecycle_request_time < 2.0 or not self.lifecycle_client.service_is_ready():
+            return
+        self.lifecycle_request_time = now
+        self.lifecycle_future = self.lifecycle_client.call_async(GetState.Request())
+        self.lifecycle_future.add_done_callback(self.on_lifecycle)
+
+    def on_lifecycle(self, future):
+        try:
+            state = future.result().current_state
+            self.amcl_active = state.id == 3  # lifecycle_msgs/State.PRIMARY_STATE_ACTIVE
+        except Exception:
+            self.amcl_active = False
+        self.lifecycle_time = time.monotonic()
 
     def on_diagnostic(self, message):
         try:
@@ -54,11 +114,40 @@ class PatrolManager(Node):
 
     def current_safety_reason(self, moving=False):
         now = time.monotonic()
-        if now - self.pose_time > 2.0:
-            return 'amcl_pose_timeout'
+        self.request_lifecycle()
+        if now - self.lifecycle_time > 4.0:
+            return 'amcl_lifecycle_timeout'
+        if not self.amcl_active:
+            return 'amcl_inactive'
+        ros_now = self.get_clock().now().nanoseconds / 1e9
+        scan_age = ros_now - self.scan_source_time
+        if now - self.scan_time > 2.0 or not -1.5 <= scan_age <= 2.0:
+            return 'scan_timeout'
+        if not self.scan_valid:
+            return 'invalid_scan'
+        odom_age = ros_now - self.odom_source_time
+        if now - self.odom_time > 2.0 or not -1.5 <= odom_age <= 2.0:
+            return 'odom_timeout'
+        if not self.odom_valid:
+            return 'invalid_odom'
+        try:
+            transform = self.tf_buffer.lookup_transform('map', 'base_link', Time())
+        except TransformException:
+            return 'map_base_tf_unavailable'
+        reason = transform_reason(transform, ros_now)
+        if reason:
+            return reason
+        reason = pose_reason(self.pose, transform, ros_now)
+        if reason:
+            return reason
         if now - self.diagnostic_time > 2.0:
             return 'relay_diagnostic_timeout'
         return safety_reason(self.diagnostic, in_motion=moving)
+
+    def destroy_node(self):
+        # Foxy ActionClient is a waitable: remove it while its parent node is valid.
+        self.action.destroy()
+        super().destroy_node()
 
     def preflight(self):
         deadline = time.monotonic() + 30.0
@@ -191,7 +280,8 @@ def main():
         complete = False
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
     if not complete:
         raise SystemExit(1)
 

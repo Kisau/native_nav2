@@ -32,10 +32,22 @@ Nav2 的速度先發布到 `/nav2_cmd_vel`。預設不接到底盤；只有啟�
 
 ```bash
 source /opt/ros/foxy/setup.bash
-source /path/to/lidar_ws/install/setup.bash
-source /path/to/native_slam/install/setup.bash
-cd /path/to/native_nav2
-colcon build --symlink-install --packages-select u_corridor_nav2
+source ~/robot_ws/install/setup.bash
+source ~/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
+
+cd ~/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2
+
+source install/setup.bash
+
+export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+export ROS_LOCALHOST_ONLY=1
+export ROS_DOMAIN_ID=43
+
+
+colcon build --symlink-install \
+  --packages-select u_corridor_nav2
+
+source install/setup.bash
 ```
 
 ## 啟動前檢查
@@ -55,13 +67,19 @@ ping -c 2 192.168.1.200
 
 ```bash
 source /opt/ros/foxy/setup.bash
-source /path/to/lidar_ws/install/setup.bash
-source /path/to/native_slam/install/setup.bash
-source /path/to/native_nav2/install/setup.bash
+source ~/robot_ws/install/setup.bash
+source ~/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
+
+cd ~/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2
+
+source install/setup.bash
+
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export ROS_LOCALHOST_ONLY=1
-export ROS_DOMAIN_ID=42
+export ROS_DOMAIN_ID=43
+
 ```
+
 
 本機同時有其他 ROS 2 程式時，上面兩個設定讓這套 Foxy 節點只在本機、獨立的 domain 42 通訊。啟動 launch、執行 `ros2 topic`／`ros2 action` 的每個終端機都要設定成相同值；雷射的乙太網路 UDP 連線不受 `ROS_LOCALHOST_ONLY` 影響。2026-12-15 曾因未隔離 DDS 通訊而卡在 `Configuring map_server`，RViz 無法顯示地圖；加入設定並重新啟動後，地圖已載入並在 RViz 顯示。若 Foxy 動作服務仍發現不到，可在所有本機 Foxy 終端機一致地改用未占用的 domain，例如 `ROS_DOMAIN_ID=43`，再重新啟動。
 
@@ -139,18 +157,4 @@ ros2 launch u_corridor_nav2 native_nav2.launch.py \
 
 Relay 診斷為 /velocity_relay/diagnostics 的 std_msgs/String JSON，5 Hz，包含前、左、右、後及全周距離、原命令、最終命令、逾時、速度限幅、倒車禁止、安全停止及停止原因。安全門檻仍為前方 0.65 m、周圍 0.40 m。原始 Spin 可能被安全門檻阻擋；候選流程已停用 Spin。Footprint 必須用實測尺寸產生另存設定，詳見實驗程序。
 
-## 第一階段：無外部設備的軟體檢查
 
-目前未連接光達或底盤時，**不要執行** `native_nav2.launch.py`；即使 `enable_motion:=false`，完整 Launch 仍會啟動 LiDAR 與 UART Bridge。純軟體檢查只執行下列命令，不發布任何 ROS 速度命令：
-
-```bash
-source /opt/ros/foxy/setup.bash
-cd /path/to/native_nav2
-python3 -m pytest -q tests
-python3 -m compileall -q src/u_corridor_nav2 scripts tests
-colcon build --symlink-install --packages-select u_corridor_nav2
-colcon test --packages-select u_corridor_nav2
-colcon test-result --verbose
-```
-
-四組參數的差異見 [實驗說明](experiments/README.md)；安全架構與軟體分析見 [系統架構](docs/system_architecture.md)。實車待驗證工作集中於 [待驗證清單](docs/hardware_validation_pending.md)。原始地圖、Baseline、實車報告及既有實驗資料保留。長期可將雷射、UART 與 URDF 統一收在 `robot_base` 工作區，SLAM 留在 `native_slam`，此套件只管理 Nav2、Relay 與實驗工具；遷移前以目前三個外部套件的 package 名稱及 topic/TF 介面為準。

@@ -1,10 +1,17 @@
 import math
+import time
+from types import SimpleNamespace as S
 
 import pytest
 import yaml
+from geometry_msgs.msg import PoseWithCovarianceStamped, TransformStamped
+from rclpy.qos import DurabilityPolicy, ReliabilityPolicy
 
+from u_corridor_nav2.patrol_localization import pose_reason, transform_reason
 from u_corridor_nav2.patrol_route import load_route, safety_reason
 from u_corridor_nav2.patrol_manager import PatrolManager
+from u_corridor_nav2.record_navigation_data import Recorder
+from u_corridor_nav2.ros_qos import amcl_pose_qos
 
 
 def valid_route(tmp_path):
@@ -99,3 +106,76 @@ def test_patrol_stops_on_failed_goal(tmp_path):
     assert not PatrolManager.run(manager)
     assert manager.visited == ['first']
     assert manager.events[-1]['status'] == 'stopped'
+
+
+def localization_messages(now=100.0):
+    pose = PoseWithCovarianceStamped()
+    pose.header.frame_id = 'map'
+    pose.header.stamp.sec = 20  # cached historical estimate while stationary
+    pose.pose.pose.position.x = 6.45
+    pose.pose.pose.orientation.w = 1.0
+    pose.pose.covariance[0] = 0.23
+    pose.pose.covariance[7] = 0.16
+    pose.pose.covariance[35] = 0.06
+    transform = TransformStamped()
+    transform.header.frame_id = 'map'
+    transform.child_frame_id = 'base_link'
+    transform.header.stamp.sec = int(now)
+    transform.transform.translation.x = 6.45
+    transform.transform.rotation.w = 1.0
+    return pose, transform
+
+
+def test_cached_amcl_pose_uses_source_stamp_and_fresh_tf():
+    pose, transform = localization_messages()
+    assert transform_reason(transform, 100.0) == ''
+    assert pose_reason(pose, transform, 100.0) == ''
+    assert pose.header.stamp.sec == 20  # reception never rewrites the source stamp
+    transform.header.stamp.sec = 95
+    assert transform_reason(transform, 100.0) == 'tf_stale'
+
+
+def test_cached_pose_requires_quality_and_agreement():
+    pose, transform = localization_messages()
+    pose.pose.covariance[0] = float('nan')
+    assert pose_reason(pose, transform, 100.0) == 'amcl_uncertain'
+    pose.pose.covariance[0] = 0.23
+    transform.transform.translation.x = 8.0
+    assert pose_reason(pose, transform, 100.0) == 'amcl_tf_mismatch'
+    transform.transform.translation.x = 6.45
+    pose.header.frame_id = 'odom'
+    assert pose_reason(pose, transform, 100.0) == 'amcl_not_initialized'
+
+
+def test_preflight_checks_all_sources_without_new_amcl_message():
+    pose, transform = localization_messages()
+    now = time.monotonic()
+    class Buffer:
+        def lookup_transform(self, target, source, stamp):
+            assert (target, source) == ('map', 'base_link')
+            return transform
+    manager = S(request_lifecycle=lambda: None, lifecycle_time=now,
+                amcl_active=True, scan_time=now, odom_time=now,
+                scan_source_time=100.0, odom_source_time=100.0,
+                scan_valid=True, odom_valid=True, pose=pose,
+                tf_buffer=Buffer(), diagnostic_time=now,
+                diagnostic={'control_reasons': ['command_timeout']},
+                get_clock=lambda: S(now=lambda: S(nanoseconds=100_000_000_000)))
+    assert PatrolManager.current_safety_reason(manager) == ''
+    manager.scan_source_time = 90.0
+    assert PatrolManager.current_safety_reason(manager) == 'scan_timeout'
+    manager.scan_source_time = 100.0
+    manager.amcl_active = False
+    assert PatrolManager.current_safety_reason(manager) == 'amcl_inactive'
+
+
+def test_amcl_qos_and_recorder_source_stamp():
+    qos = amcl_pose_qos()
+    assert qos.depth == 1
+    assert qos.reliability == ReliabilityPolicy.RELIABLE
+    assert qos.durability == DurabilityPolicy.TRANSIENT_LOCAL
+    pose, _ = localization_messages()
+    captured = []
+    fake = S(emit=lambda event, data, header: captured.append((event, header.stamp.sec)))
+    Recorder.amcl(fake, pose)
+    assert captured == [('amcl', 20)]

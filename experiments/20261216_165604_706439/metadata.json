@@ -1,0 +1,4 @@
+{
+  "params_file": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/src/u_corridor_nav2/config/nav2_dwb_030_straight_candidate.yaml",
+  "map_file": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/install/u_corridor_nav2/share/u_corridor_nav2/maps/map_20261212_034225.yaml"
+}

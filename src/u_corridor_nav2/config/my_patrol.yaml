@@ -1,0 +1,36 @@
+# Copy this file, then measure and enter goals on the current map.
+# Do not copy the unfinished 2026-12-16 left corridor route as an approved patrol.
+frame_id: map
+return_home: true
+
+home:
+  name: start
+  x: 6.108
+  y: 0.1
+  yaw: 0
+
+waypoints:
+  - name: "checkpoint_1"
+    x: 13
+    y: 0.41
+    yaw: 0
+  - name: "checkpoint_2"
+    x: 25.81
+    y: 0.71
+    yaw: 1.5707963
+  - name: "checkpoint_3"
+    x: 24.96
+    y: 18.64
+    yaw: 3.1415927
+  - name: "checkpoint_4"
+    x: 12.4
+    y: 18.3
+    yaw: -1.5707963
+  - name: "checkpoint_5"
+    x: 12.12
+    y: 9.57
+    yaw: -1.5707963
+  - name: "checkpoint_6"
+    x: 13.13
+    y: 0.30
+    yaw: 3.1415927

@@ -13,6 +13,7 @@ from nav_msgs.msg import Odometry, Path as NavPath
 from std_msgs.msg import String
 from sensor_msgs.msg import LaserScan
 from action_msgs.msg import GoalStatusArray
+from .ros_qos import amcl_pose_qos
 
 
 def yaw(q):
@@ -53,7 +54,7 @@ class Recorder(Node):
         self.subs=[]
         self.subscribe(LaserScan,'/x10/scan',self.scan,qos_profile_sensor_data)
         self.subscribe(Odometry,'/odom',self.odom,qos_profile_sensor_data)
-        self.subscribe(PoseWithCovarianceStamped,'/amcl_pose',self.amcl,qos_profile_sensor_data)
+        self.subscribe(PoseWithCovarianceStamped,'/amcl_pose',self.amcl,amcl_pose_qos())
         for topic,name in [('/plan','global_path'),('/local_plan','local_path')]:
             self.subscribe(NavPath,topic,lambda m,n=name:self.path(m,n),10)
         for topic,name in [('/nav2_cmd_vel','nav_cmd'),('/cmd_vel','relay_cmd')]:
