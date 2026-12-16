@@ -40,8 +40,12 @@ def test_variants():
     assert original==yaml.safe_load((root/'nav2_baseline.yaml').read_text())
     for path in root.glob('nav2_dwb*.yaml'):
         d=yaml.safe_load(path.read_text())
-        assert d['velocity_relay']==original['velocity_relay']
-        assert d['controller_server']['ros__parameters']['FollowPath']['max_vel_x']==.1
+        if path.name=='nav2_dwb_030_candidate.yaml':
+            assert d['controller_server']['ros__parameters']['FollowPath']['max_vel_x']==.3
+            assert d['velocity_relay']['ros__parameters']['max_linear_x']==.3
+        else:
+            assert d['velocity_relay']==original['velocity_relay']
+            assert d['controller_server']['ros__parameters']['FollowPath']['max_vel_x']==.1
 
 def test_analysis():
     spec=importlib.util.spec_from_file_location('analysis','scripts/analyze_navigation_data.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
@@ -103,7 +107,10 @@ def test_candidate_configs_and_recovery_tree():
         assert d['recoveries_server']['ros__parameters']['recovery_plugins']==['wait']
         for costmap in ('global_costmap','local_costmap'):
             params=d[costmap][costmap]['ros__parameters']
-            assert params['robot_radius']==.25
+            if name=='speed_matched':
+                assert params['footprint']=="[[0.23, 0.195], [0.23, -0.195], [-0.23, -0.195], [-0.23, 0.195]]"
+            else:
+                assert params['robot_radius']==.25
             assert 'obstacle_layer' not in params or 'obstacle_layer' in params['plugins']
             assert 'static_layer' not in params or 'static_layer' in params['plugins']
     tree=ET.parse(root/'behavior_trees/navigate_with_recovery.xml')
@@ -111,6 +118,14 @@ def test_candidate_configs_and_recovery_tree():
     assert tree.find('.//RecoveryNode').attrib['number_of_retries']=='2'
     baseline=ET.parse(root/'behavior_trees/navigate_with_recovery_baseline.xml')
     assert baseline.find('.//Spin') is not None
+    fast=yaml.safe_load((root/'config/nav2_dwb_030_candidate.yaml').read_text())
+    drive=yaml.safe_load((root/'config/bridge_030_candidate.yaml').read_text())
+    controller=fast['controller_server']['ros__parameters']['FollowPath']
+    relay=fast['velocity_relay']['ros__parameters']
+    bridge=drive['wheeltec_uart_bridge']['ros__parameters']
+    assert (controller['max_vel_x'],controller['max_speed_xy'],controller['max_vel_theta'])==(.3,.3,.3)
+    assert (relay['max_linear_x'],relay['max_angular_z'],bridge['max_angular_z'])==(.3,.3,.3)
+    assert (relay['min_front_clearance'],relay['min_surrounding_clearance'])==(.65,.4)
 
 def test_footprint_generator(tmp_path):
     spec=importlib.util.spec_from_file_location('footprint','scripts/generate_footprint.py')
@@ -141,6 +156,7 @@ def test_synthetic_analysis_metrics(tmp_path):
         row(1,'amcl',{'x':.5,'y':.2},'map');row(2,'amcl',{'x':.7,'y':-.2},'map')
         row(1,'odom',{'x':0,'y':0,'v':0,'w':0});row(2,'odom',{'x':1,'y':0,'v':0,'w':0})
         for t,w in [(1,.1),(2,-.1),(3,.001),(4,.1)]: row(t,'nav_cmd',{'v':.1,'w':w})
+        row(1.5,'diagnostic',{'stop_reason':'command_timeout','raw_v':None,'raw_w':None})
         row(2,'diagnostic',{'stop_reason':'surrounding_obstacle','raw_v':.1,'raw_w':0})
         row(3,'diagnostic',{'stop_reason':'surrounding_obstacle','raw_v':.1,'raw_w':0})
         row(4,'task_start',{'goal_id':'one'});row(6,'task_result',{'goal_id':'one','status':4})

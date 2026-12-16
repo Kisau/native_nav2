@@ -1,0 +1,28 @@
+{
+  "tracking_mae": 0.05855044802468829,
+  "tracking_rmse": 0.07821103999131938,
+  "max_tracking_error": 0.27435492073029627,
+  "tracking_samples": 1099,
+  "angular_std": 0.16298514187116617,
+  "angular_sign_switches": 134,
+  "odom_estimated_distance": 67.02283947158298,
+  "safety_stop_episodes": 1,
+  "completed_tasks": 9,
+  "success_rate": 0.6666666666666666,
+  "completion_times": [
+    54.850112199783325,
+    81.82176113128662,
+    22.885559558868408,
+    87.58770871162415,
+    67.63543820381165,
+    63.29776167869568,
+    43.53125977516174,
+    60.12549376487732,
+    42.48106265068054
+  ],
+  "incomplete_tasks": 0,
+  "trajectory_source": "AMCL estimated map pose; not ground truth",
+  "command_interval_p95": 0.1160515069961548,
+  "command_interval_over_100ms": 2418,
+  "command_rate_hz": 6.292519545368445
+}

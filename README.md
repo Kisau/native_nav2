@@ -1,5 +1,7 @@
 # u-corridor-nav2：Jetson 本機 ROS 2 Foxy 導航
 
+完整的本機啟動、RViz 定位、分段送目標、監看與關閉指令，見 [2026-12-16 實際操作報告](docs/operation_report_2026-12-16.md)。
+
 此專案在 Jetson 本機的 Ubuntu 20.04 / ROS 2 Foxy 執行，不使用 Docker。啟動程式會載入地圖、X10 雷射、WheelTec 底盤 bridge、機器人 TF、AMCL 與 Nav2。預設地圖是 `maps/map_20261212_034225.yaml`。
 
 Nav2 的速度先發布到 `/nav2_cmd_vel`。預設不接到底盤；只有啟動時指定 `enable_motion:=true`，才會透過本專案的 `velocity_relay` 將受限速的命令送到 `/cmd_vel`。
@@ -101,6 +103,19 @@ ros2 launch u_corridor_nav2 native_nav2.launch.py \
 ```
 
 預設選 speed_matched 與無移動 Recovery；nav2_params.yaml 保留原設定。若要重現原始 Baseline，須同時指定 `params_file:=/absolute/path/nav2_baseline.yaml` 和 `bt_xml:=/absolute/path/navigate_with_recovery_baseline.xml`；原樹含 Spin，僅供比較，不代表可安全實車執行。完整實驗設定在 src/u_corridor_nav2/config：baseline 完全保留原參數；speed_matched 匹配 DWB 上限並使用無移動 Recovery；prediction 在速度匹配基礎上改 sim_time=3.0、vx_samples=10、vtheta_samples=21；alignment 在速度匹配基礎上改 PathAlign/GoalAlign=16/12、forward distance=0.3。enable_motion 預設 false。資料記錄可獨立 `ros2 run u_corridor_nav2 record_navigation_data --ros-args -p output_dir:=/absolute/path/experiments`。
+
+使用者指定的 0.30 m/s 前進與 0.30 rad/s 旋轉候選設定須**同時**選擇 Nav2/Relay 與 Bridge 參數：
+
+```bash
+ros2 launch u_corridor_nav2 native_nav2.launch.py \
+  params_file:=/path/to/native_nav2/src/u_corridor_nav2/config/nav2_dwb_030_candidate.yaml \
+  bridge_params:=/path/to/native_nav2/src/u_corridor_nav2/config/bridge_030_candidate.yaml \
+  use_rviz:=true enable_motion:=false
+```
+
+2026-12-16 短測確認 Relay 前進與旋轉命令上限都到達 0.30；前進有 odom 位移，旋轉仍沒有可辨識 odom 角度變化。這只是短脈衝測試；後續已在 RViz 設定當日初始姿態並執行分段導航。實測資料見 [12 月 16 日報告](test_report_2026-12-16.md)。
+
+同日下午在操作者確認車可自行前進與自轉後，以 domain 43、RViz 初始姿態重試分段長方形。入口、底邊、右側、頂邊及左側中段成功；左側後半在約 `(12.88, 2.50)` 因 LiDAR 最近 0.385 m 觸發 0.40 m Relay 停止，未繞完或返回原起點。完整 Action、CSV 與分析結果見同一份報告。頂邊與左側入口曾因過早判讀單筆姿態取消任務，後續已改用連續位置與 Action 結果判斷。原先短測的旋轉結論不適用於所有情境：完整 Nav2 路線中 odom 確有轉向；低角速度命令與大角度轉向行為仍需另行分析。
 
 Relay 診斷為 /velocity_relay/diagnostics 的 std_msgs/String JSON，5 Hz，包含前、左、右、後及全周距離、原命令、最終命令、逾時、速度限幅、倒車禁止、安全停止及停止原因。安全門檻仍為前方 0.65 m、周圍 0.40 m。原始 Spin 可能被安全門檻阻擋；候選流程已停用 Spin。Footprint 必須用實測尺寸產生另存設定，詳見實驗程序。
 

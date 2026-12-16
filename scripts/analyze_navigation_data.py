@@ -31,7 +31,7 @@ def analyze(source):
             if previous: distance+=math.hypot(d['x']-previous['x'],d['y']-previous['y'])
             previous=d
         if event=='diagnostic':
-            active=d['stop_reason']!='clear' and (abs(d['raw_v'])>1e-6 or abs(d['raw_w'])>1e-6)
+            active=d['stop_reason']!='clear' and (abs(d.get('raw_v') or 0)>1e-6 or abs(d.get('raw_w') or 0)>1e-6)
             if active and not stopped: stops+=1
             stopped=active
         if event=='task_start':

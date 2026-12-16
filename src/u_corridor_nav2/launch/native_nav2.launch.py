@@ -44,6 +44,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map', default_value=str(share / 'maps' / 'map_20261212_034225.yaml')),
         DeclareLaunchArgument('params_file', default_value=str(share / 'config' / 'nav2_dwb_speed_matched.yaml')),
+        DeclareLaunchArgument('bridge_params', default_value=str(bridge / 'config' / 'real_robot.yaml')),
+        DeclareLaunchArgument('start_bridge', default_value='true'),
         DeclareLaunchArgument('bt_xml', default_value=str(share / 'behavior_trees' / 'navigate_with_recovery.xml')),
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('enable_motion', default_value='false'),
@@ -58,7 +60,8 @@ def generate_launch_description():
              parameters=[str(lidar / 'config' / 'lslidar_x10.yaml')]),
         Node(package='wheeltec_uart_bridge', executable='wheeltec_uart_bridge_node',
              name='wheeltec_uart_bridge', output='screen',
-             parameters=[str(bridge / 'config' / 'real_robot.yaml')]),
+             parameters=[LaunchConfiguration('bridge_params')],
+             condition=IfCondition(LaunchConfiguration('start_bridge'))),
         Node(package='u_corridor_nav2', executable='velocity_relay',
              name='velocity_relay', output='screen', parameters=[params],
              condition=IfCondition(LaunchConfiguration('enable_motion'))),
