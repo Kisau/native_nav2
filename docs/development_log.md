@@ -1,5 +1,15 @@
 # 開發紀錄
 
+## 2026-12-16：自動巡邏任務管理
+
+目的：將人工逐段送 `NavigateToPose` 目標改為由程式讀取巡邏點、等待每段結果、順序前進並在完成後返航。原問題是 Codex／操作者需反覆送目標與判讀 Action 結果，沒有獨立的巡邏總結。
+
+修改檔案：新增 `u_corridor_nav2/patrol_route.py`、`patrol_manager.py`、`config/patrol_route.example.yaml`、`tests/test_patrol_manager.py`、`docs/patrol_manager.md`；更新 `setup.py`、`package.xml`、README、系統架構與本紀錄。原始地圖、DWB、Relay、BT、Footprint、安全門檻及實車資料未修改。新增 `--goal-timeout` 預設 600 秒、`--safety-timeout` 預設 5 秒；`enable_motion` 預設仍是 false。
+
+原理：Action 客戶端逐點等待成功；AMCL pose 與 Relay 診斷是送目標前的必要條件。安全停止持續達門檻、目標失敗或逾時即取消並停止，避免在被安全保護阻擋時繼續送後續點。只有全部 waypoint 成功才會嘗試返回人工指定 home。JSONL 記錄每段狀態、耗時和整輪成功率，不能視為多次實車實驗成功率。範例座標是格式示範，並非實測可通行路線。
+
+測試方法與結果：Python compileall、範例 YAML 解析、`colcon build` 成功；`colcon test-result` 顯示 16 項測試、0 失敗。純軟體單元測試涵蓋路線驗證、禁止非有限座標、重複名稱、返航要求、逐點成功／失敗時的順序與診斷停止原因。`ros2 run ... --check` 正常驗證路線；未加 `--arm` 時以錯誤結束且沒有建立 ROS 節點。尚未進行實車自動巡邏、起點／窄道通行及安全停止後 Action 取消的現場驗證；2026-12-16 左側走廊 0.385 m 安全停止仍是已知限制。下一步先在安全寬敞區以一個短 waypoint 和人工確認的 home 驗證，之後才擴大路線。
+
 ## 2026-12-15：導航控制變因與實驗工具
 
 目的：釐清蛇行來源，建立可比較、可記錄的 Foxy 實驗流程。
@@ -71,3 +81,13 @@
 ### 2026-12-16：補齊實際操作報告
 
 目的：讓操作者能重現本日使用的 Foxy 本機啟動、AMCL 初始定位、Nav2 分段導航、Relay 診斷、取消目標及關閉流程。新增 `docs/operation_report_2026-12-16.md`，並在 README 加入入口；程式與安全參數未修改。報告依本日 Action、CSV 和已驗證的 Launch 參數撰寫，說明 Nav2 自行產生速度而操作者只送分段目標。限制：路線座標依本日地圖與起點而定；左側 0.385 m 停車仍未解決，不能直接重播整圈。下一步先量測左側淨空與車體外廓，再以新實驗確認可通行性。
+
+### 2026-12-16：底邊直線蛇行分析與獨立候選組
+
+目的：量化操作者觀察的左右擺動，建立可比較且不覆蓋當日成功設定的 DWB 直線調校組。修改檔案：新增 `config/nav2_dwb_030_straight_candidate.yaml`、`docs/straight_line_analysis_2026-12-16.md`；更新測試、README 與實驗說明。
+
+原始系統問題與實測證據：底邊中段約 7.9 m 內，Nav2 角速度在 -0.30～+0.30 rad/s 間切換 9 次，AMCL y 跨度約 0.182 m；Relay 角速度與 Nav2 一致，117 筆診斷沒有安全停車或限幅。這確認修正命令已由 Nav2 發出，但不能分辨 DWB 是主因還是對 AMCL/odom/底盤偏移的反應。
+
+修改前後參數與原理：以 `nav2_dwb_030_candidate.yaml` 為基準，只將 PathAlign.scale 32→16、GoalAlign.scale 24→12、兩者前視距離 0.1→0.3 m；保留速度、加減速、Costmap、AMCL、Footprint 和 Relay 門檻。降低短距離方向對齊權重可能減少頻繁轉向，但這只是候選假設。
+
+測試方法與結果：使用當天 CSV 篩選直線中段，逐項比較 Nav2/Relay 命令；自動測試檢查新設定除四個指定參數外與基準完全相同，並執行 YAML 解析、Python 語法、pytest 與 colcon build/test。沒有實車測新組，故無性能改善結論。研究限制與下一步：現場車位於左側近牆，先移至寬敞安全區，再固定路線、起點和電量做多輪 A/B 實驗，記錄實體牆距與安全停止；詳見直線分析文件。

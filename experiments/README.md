@@ -1,5 +1,7 @@
 # 實驗資料
 
+2026-12-16 的 `nav2_dwb_030_straight_candidate.yaml` 是在原 0.30 速度候選檔上只調整 PathAlign、GoalAlign 權重與前視距離的直線實驗組；差異及控制變因見 [直線分析](../docs/straight_line_analysis_2026-12-16.md)。尚未經實車驗證。
+
 record_data:=true 時每輪建立獨立時間戳目錄，包含 events.csv、metadata.json、選取的完整參數、地圖 YAML 與其相對路徑引用的影像檔。資料為事件格式，data 欄是 JSON：odom/amcl pose、global_path/local_path 點列、nav_cmd/relay_cmd、diagnostic、task_status。每筆保留接收 ROS 時間、來源時間和 frame。Twist 沒有來源 stamp，僅有接收時間。Local path 若未發布則沒有該事件。
 
 先 `ros2 topic list -t` 核對 /plan、/local_plan；控制器未發布 local path 時要記錄此限制。task_status 保存 UUID、狀態與開始/結束觀測時間；狀態 4=成功、5=取消、6=失敗。CSV 是狀態結果觀測，完整 action result 應以任務客戶端或 bag 的 action 服務記錄補充。

@@ -1,5 +1,6 @@
 import importlib.util
 import csv
+import copy
 import json
 import math
 import xml.etree.ElementTree as ET
@@ -40,7 +41,7 @@ def test_variants():
     assert original==yaml.safe_load((root/'nav2_baseline.yaml').read_text())
     for path in root.glob('nav2_dwb*.yaml'):
         d=yaml.safe_load(path.read_text())
-        if path.name=='nav2_dwb_030_candidate.yaml':
+        if path.name.startswith('nav2_dwb_030_'):
             assert d['controller_server']['ros__parameters']['FollowPath']['max_vel_x']==.3
             assert d['velocity_relay']['ros__parameters']['max_linear_x']==.3
         else:
@@ -126,6 +127,15 @@ def test_candidate_configs_and_recovery_tree():
     assert (controller['max_vel_x'],controller['max_speed_xy'],controller['max_vel_theta'])==(.3,.3,.3)
     assert (relay['max_linear_x'],relay['max_angular_z'],bridge['max_angular_z'])==(.3,.3,.3)
     assert (relay['min_front_clearance'],relay['min_surrounding_clearance'])==(.65,.4)
+    straight=yaml.safe_load((root/'config/nav2_dwb_030_straight_candidate.yaml').read_text())
+    tuned=straight['controller_server']['ros__parameters']['FollowPath']
+    assert (tuned['PathAlign.scale'],tuned['GoalAlign.scale'])==(16.,12.)
+    assert (tuned['PathAlign.forward_point_distance'],tuned['GoalAlign.forward_point_distance'])==(.3,.3)
+    normalized=copy.deepcopy(straight)
+    normalized_follow=normalized['controller_server']['ros__parameters']['FollowPath']
+    for key in ('PathAlign.scale','GoalAlign.scale','PathAlign.forward_point_distance','GoalAlign.forward_point_distance'):
+        normalized_follow[key]=controller[key]
+    assert normalized==fast
 
 def test_footprint_generator(tmp_path):
     spec=importlib.util.spec_from_file_location('footprint','scripts/generate_footprint.py')

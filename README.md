@@ -1,6 +1,26 @@
 # u-corridor-nav2：Jetson 本機 ROS 2 Foxy 導航
 
 完整的本機啟動、RViz 定位、分段送目標、監看與關閉指令，見 [2026-12-16 實際操作報告](docs/operation_report_2026-12-16.md)。
+當天直線左右修正的數據與待測調校參數，見 [直線分析](docs/straight_line_analysis_2026-12-16.md)。
+
+## 自動巡邏管理
+
+新增 `patrol_manager`，依 YAML 路線逐點送 `NavigateToPose`，每點成功後才前往下一點，最後返回指定起點。失敗、定位或 Relay 診斷逾時、持續安全停止時會取消當前目標、停止巡邏並寫入 JSONL 紀錄。詳細設定、限制與操作見 [自動巡邏操作說明](docs/patrol_manager.md)。**範例路線的座標只是格式示範，必須依現場地圖與安全淨空修改。** 2026-12-16 左側走廊曾在 0.385 m 觸發安全停止，尚不能直接設定為完整環形巡邏。
+
+先複製 `src/u_corridor_nav2/config/patrol_route.example.yaml`、填入本次地圖上的安全巡邏點和返回起點，再用下列指令驗證：
+
+```bash
+ros2 run u_corridor_nav2 patrol_manager --route /absolute/path/my_patrol.yaml --check
+```
+
+啟動 Nav2、在 RViz 完成 **2D Pose Estimate** 並確認雷射、定位與周圍安全後，在同一 ROS domain 的第二個終端機執行：
+
+```bash
+ros2 run u_corridor_nav2 patrol_manager --route /absolute/path/my_patrol.yaml \
+  --arm --output /absolute/path/patrol_runs.jsonl
+```
+
+`--arm` 才允許送導航目標；完整 Launch 的 `enable_motion` 仍預設 `false`。巡邏管理程式不發布 `/cmd_vel` 或 `/nav2_cmd_vel`，所有移動仍由 Nav2 經 Velocity Relay 控制。第一次使用請在安全區以短路線測試，不要直接使用未通行的左側走廊。
 
 此專案在 Jetson 本機的 Ubuntu 20.04 / ROS 2 Foxy 執行，不使用 Docker。啟動程式會載入地圖、X10 雷射、WheelTec 底盤 bridge、機器人 TF、AMCL 與 Nav2。預設地圖是 `maps/map_20261212_034225.yaml`。
 

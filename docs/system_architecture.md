@@ -43,3 +43,6 @@ Goal Checker 的位置容差為 0.25 m；DWB 內部 `xy_goal_tolerance=0.15` m�
 ## 待驗證
 
 輪胎滑移、馬達死區、左右輪差異、encoder 比例、接收延遲、AMCL 航向跳動、costmap 不對稱、DWB 計算時間及 relay 限幅各自的貢獻均需控制變因實驗。候選設定尚無實車性能結果。
+# 自動巡邏任務管理（2026-12-16）
+
+`patrol_manager` 讀取獨立 YAML 路線，逐點呼叫 `/navigate_to_pose` Action，等待成功才送下一點；全部成功後返回 YAML 指定 `home`。它只發布 Action goal，不發布速度命令。啟動需要明確 `--arm`，且持續接收 `/amcl_pose` 及 `/velocity_relay/diagnostics`。失敗或持續安全停止時取消目標、停止整輪並寫入 JSONL。仍由 Nav2、Velocity Relay、UART Bridge 完成速度控制；完整操作見 [巡邏說明](patrol_manager.md)。

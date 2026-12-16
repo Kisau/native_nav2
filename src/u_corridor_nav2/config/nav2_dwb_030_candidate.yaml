@@ -1,4 +1,4 @@
-# Candidate only: DWB and Relay limits 0.30 m/s and 0.30 rad/s; requires bridge_fast_candidate.yaml
+# Candidate only: DWB and Relay limits 0.30 m/s and 0.30 rad/s; requires bridge_030_candidate.yaml
 amcl:
   ros__parameters:
     use_sim_time: false

@@ -27,5 +27,6 @@ setup(
     entry_points={'console_scripts': [
         'record_navigation_data = u_corridor_nav2.record_navigation_data:main',
         'velocity_relay = u_corridor_nav2.velocity_relay:main',
+        'patrol_manager = u_corridor_nav2.patrol_manager:main',
     ]},
 )
