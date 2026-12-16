@@ -43,7 +43,7 @@ def analyze(source):
     e=np.array([v for _,v in errors]); e=e[np.isfinite(e)]
     w=np.array([d['w'] for _,d in data.get('nav_cmd',[])])
     signs=np.sign(w[np.abs(w)>.01]); completed=[v for v in tasks.values() if 'end' in v]
-    metrics=dict(tracking_mae=float(np.mean(e)) if len(e) else None,tracking_rmse=float(np.sqrt(np.mean(e*e))) if len(e) else None,max_tracking_error=float(np.max(e)) if len(e) else None,angular_std=float(np.std(w)) if len(w) else None,angular_sign_switches=int(np.sum(signs[1:]!=signs[:-1])),odom_estimated_distance=distance,safety_stop_episodes=stops,completed_tasks=len(completed),success_rate=sum(v['status']==4 for v in completed)/len(completed) if completed else None,completion_times=[v['end']-v['start'] for v in completed if 'start' in v],incomplete_tasks=len(tasks)-len(completed),trajectory_source='AMCL estimated map pose; not ground truth')
+    metrics=dict(tracking_mae=float(np.mean(e)) if len(e) else None,tracking_rmse=float(np.sqrt(np.mean(e*e))) if len(e) else None,max_tracking_error=float(np.max(e)) if len(e) else None,tracking_samples=int(len(e)),angular_std=float(np.std(w)) if len(w) else None,angular_sign_switches=int(np.sum(signs[1:]!=signs[:-1])),odom_estimated_distance=distance,safety_stop_episodes=stops,completed_tasks=len(completed),success_rate=sum(v['status']==4 for v in completed)/len(completed) if completed else None,completion_times=[v['end']-v['start'] for v in completed if 'start' in v],incomplete_tasks=len(tasks)-len(completed),trajectory_source='AMCL estimated map pose; not ground truth')
     times=np.array([t for t,_ in data.get('nav_cmd',[])])
     intervals=np.diff(times)
     metrics['command_interval_p95']=float(np.percentile(intervals,95)) if len(intervals) else None
@@ -60,6 +60,13 @@ def analyze(source):
     xy=[(d['x'],d['y']) for _,d in data.get('amcl',[])]
     if xy: plt.plot(*np.array(xy).T,label='AMCL estimate')
     plt.axis('equal');plt.legend();save('trajectory')
+    # Odom is a separate coordinate frame. Plot it separately from map and AMCL.
+    odom_xy=[(d['x'],d['y']) for _,d in data.get('odom',[])]
+    plt.figure()
+    if odom_xy: plt.plot(*np.array(odom_xy).T,label='Odometry estimate')
+    plt.axis('equal');plt.xlabel('odom x (m)');plt.ylabel('odom y (m)')
+    if odom_xy: plt.legend()
+    save('odom_trajectory')
     plt.figure()
     if errors: plt.plot(*np.array(errors).T)
     plt.ylabel('Estimated tracking distance (m)');save('tracking_error')

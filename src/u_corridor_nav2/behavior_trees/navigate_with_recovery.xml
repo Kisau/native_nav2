@@ -1,7 +1,7 @@
-<!-- Plan once, then follow the path. Replan after a failed recovery cycle. -->
+<!-- Safe candidate: clear costmaps, wait, then replan at most twice. No motion recovery. -->
 <root main_tree_to_execute="MainTree">
   <BehaviorTree ID="MainTree">
-    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+    <RecoveryNode number_of_retries="2" name="NavigateRecovery">
       <Sequence name="NavigateWithRecovery">
         <RecoveryNode number_of_retries="1" name="ComputePathToPose">
           <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
@@ -17,8 +17,7 @@
         <SequenceStar name="RecoveryActions">
           <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
           <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
-          <Spin spin_dist="1.57"/>
-          <Wait wait_duration="5"/>
+          <Wait wait_duration="2"/>
         </SequenceStar>
       </ReactiveFallback>
     </RecoveryNode>

@@ -1,4 +1,4 @@
-# Changes relative to baseline: {'max_vel_x': 0.1, 'max_speed_xy': 0.1, 'max_vel_theta': 0.12, 'PathAlign.scale': 16.0, 'GoalAlign.scale': 12.0, 'PathAlign.forward_point_distance': 0.3, 'GoalAlign.forward_point_distance': 0.3}
+# Changes relative to baseline: {'max_vel_x': 0.1, 'max_speed_xy': 0.1, 'max_vel_theta': 0.12, 'PathAlign.scale': 16.0, 'GoalAlign.scale': 12.0, 'PathAlign.forward_point_distance': 0.3, 'GoalAlign.forward_point_distance': 0.3}; recovery: Wait only, no Spin/BackUp; remove inactive costmap layers
 amcl:
   ros__parameters:
     use_sim_time: false
@@ -169,8 +169,6 @@ local_costmap:
         plugin: nav2_costmap_2d::InflationLayer
         cost_scaling_factor: 3.0
         inflation_radius: 0.45
-      static_layer:
-        map_subscribe_transient_local: true
       always_send_full_costmap: true
       obstacle_layer:
         plugin: nav2_costmap_2d::ObstacleLayer
@@ -202,16 +200,6 @@ global_costmap:
       plugins:
       - static_layer
       - inflation_layer
-      obstacle_layer:
-        plugin: nav2_costmap_2d::ObstacleLayer
-        enabled: true
-        observation_sources: scan
-        scan:
-          topic: /x10/scan
-          max_obstacle_height: 2.0
-          clearing: true
-          marking: true
-          data_type: LaserScan
       static_layer:
         plugin: nav2_costmap_2d::StaticLayer
         map_subscribe_transient_local: true
@@ -257,13 +245,7 @@ recoveries_server:
     footprint_topic: local_costmap/published_footprint
     cycle_frequency: 10.0
     recovery_plugins:
-    - spin
-    - back_up
     - wait
-    spin:
-      plugin: nav2_recoveries/Spin
-    back_up:
-      plugin: nav2_recoveries/BackUp
     wait:
       plugin: nav2_recoveries/Wait
     global_frame: odom
@@ -271,9 +253,6 @@ recoveries_server:
     transform_timeout: 0.1
     use_sim_time: false
     simulate_ahead_time: 2.0
-    max_rotational_vel: 0.15
-    min_rotational_vel: 0.05
-    rotational_acc_lim: 0.3
 robot_state_publisher:
   ros__parameters:
     use_sim_time: false

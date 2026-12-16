@@ -1,10 +1,8 @@
 from glob import glob
 from os.path import join
-from pathlib import Path
 from setuptools import setup
 
 name = 'u_corridor_nav2'
-root = Path(__file__).resolve().parents[2]
 setup(
     name=name,
     version='0.1.0',

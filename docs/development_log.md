@@ -19,3 +19,21 @@
 未驗證：實車10 Hz、CPU負載、路徑/航向振盪改善、安全旋轉掃掠、底盤尺度、輪速、外框、真值定位。Local path實際topic與QoS應在現場確認。完整action result payload尚以任務客戶端補充，CSV使用action status終止狀態。CSV不同topic為非同步事件，未做時鐘偏差校正；分析誤差是估計量，AMCL跳動與odom滑移可能混入。
 
 下一步：人工量測外框與雷射外參，寬闊場地底盤零角速度與轉向標定；固定條件每組至少5次短直線，量測控制週期及修正次數，再擴至長走廊/轉角/環形。這次沒有啟動實車移動、沒有安裝升級ROS套件、沒有commit/push。
+
+## 2026-12-15：第一階段純軟體安全與架構修正
+
+目的：使速度安全決策可用純函式測試，移除與禁止倒車、全周安全停止衝突的候選 Recovery 動作，明確保存未驗證的硬體事項。
+
+原始問題：Relay 的扇區計算、逾時、阻擋與診斷耦合；無有效雷射資料只以零值間接阻擋。原始行為樹會 Spin，恢復插件載入 BackUp，Relay 禁止負線速度。Costmap 半徑 0.25 m 與 URDF 車體盒角落約 0.30 m 不一致；候選設定中包含未被 plugins 使用的圖層區塊。
+
+修改檔案：`velocity_relay.py`、`navigate_with_recovery.xml`、新增 `navigate_with_recovery_baseline.xml`、三組 `nav2_dwb_*.yaml`、`generate_footprint.py`、`record_navigation_data.py`、`analyze_navigation_data.py`、`package.xml`、`setup.py`、`tests/test_research_tools.py`、README、system_architecture、hardware_validation_pending、development_log。
+
+修改前後參數：Baseline、`nav2_params.yaml`、地圖與 Relay 0.65/0.40 m 門檻、0.10/0.12 m/s(rad/s) 上限均保持。候選 BT 恢復重試 6→2、Wait 5→2 秒、移除 Spin；候選 YAML 的恢復插件由 spin/back_up/wait 改為 wait。DWB 三組速度、加速度、Critics 與 AMCL 未改動。兩張候選 Costmap 仍為 robot_radius 0.25 m、inflation 0.45 m、cost scaling 3.0，只刪掉未啟用圖層的殘留區塊。
+
+技術原理：Relay 的 `scan_clearances` 將空白或無效雷射資料視為無安全證據，`decide_velocity` 對逾時、無效速度、多發布者與周圍障礙輸出零速度；前方障礙只禁止前進，保持原角速度策略。診斷分別標記 `safety_stopped`、`speed_limited`、`reverse_blocked`。恢復只清圖與等待後有限次重規劃，避免產生已知與 Relay 衝突的 BackUp/Spin 命令。Footprint 只能由人工量得的外廓產生另一個檔案，不能覆蓋輸入。
+
+測試方法與實際結果：Python compileall 通過；5 個 YAML 無重複鍵且解析通過、兩個 BT XML 解析通過；mock 雷射、速度安全策略、Footprint 輸出、記錄器地圖快照及合成 CSV 共 11 項 pytest 通過。合成直線軌跡的 MAE/RMSE 均為 0.2 m、角速度符號切換 2 次、一次安全停止，皆為工具驗證值，非實車結果。Foxy colcon build 成功；`colcon test` 執行 1 個入口測試並呼叫同一組 11 項 pytest，通過；Launch `--show-args` 靜態解析正常。所有檢查均未啟動硬體或向 ROS topic 發布速度命令。
+
+尚未完成的驗證與研究限制：實車尺寸、LiDAR 外參、底盤 odom/輪速、AMCL 航向、DWB 10 Hz、候選組效能、完整環形導航均待測；具體清單見 `hardware_validation_pending.md`。外部套件由現有工作區提供，沒有移動或修改驅動原始碼。
+
+下一步：先量測車體與外參，再以獨立候選 Footprint 做靜態與低速驗證；固定條件採集 bag，對四組設定做多次比較，記錄失敗與安全停止。

@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 from datetime import datetime
+import yaml
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -18,6 +19,24 @@ def yaw(q):
     return math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))
 
 
+def snapshot_inputs(directory, metadata):
+    """Keep the selected parameters, map YAML and its image with the run."""
+    directory = Path(directory)
+    for key in ('params_file', 'map_file'):
+        source = Path(metadata[key])
+        if source.is_file():
+            (directory / (key + '.yaml')).write_bytes(source.read_bytes())
+    map_source = Path(metadata['map_file'])
+    if map_source.is_file():
+        image = yaml.safe_load(map_source.read_text()).get('image')
+        if image:
+            image_source = Path(image)
+            if not image_source.is_absolute():
+                image_source = map_source.parent / image_source
+            if image_source.is_file():
+                (directory / image_source.name).write_bytes(image_source.read_bytes())
+
+
 class Recorder(Node):
     def __init__(self):
         super().__init__('navigation_data_recorder')
@@ -29,9 +48,7 @@ class Recorder(Node):
         self.writer=csv.DictWriter(self.file,fieldnames=['receive_time','source_time','event','frame','data'])
         self.writer.writeheader()
         metadata={key:self.get_parameter(key).value for key in ['params_file','map_file']}
-        for key in ['params_file','map_file']:
-            source=Path(metadata[key])
-            if source.is_file(): (directory/(key+'.yaml')).write_bytes(source.read_bytes())
+        snapshot_inputs(directory, metadata)
         (directory/'metadata.json').write_text(json.dumps(metadata,indent=2))
         self.subs=[]
         self.subscribe(LaserScan,'/x10/scan',self.scan,qos_profile_sensor_data)

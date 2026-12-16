@@ -6,14 +6,14 @@ Nav2 的速度先發布到 `/nav2_cmd_vel`。預設不接到底盤；只有啟�
 
 ## 建置
 
-本機需要 `/opt/ros/foxy`、`ros-foxy-navigation2`、`ros-foxy-nav2-bringup`、`/home/yu/robot_ws` 的雷射驅動，以及相鄰 `native_foxy/u-corridor-slam` 的底盤 bridge 和 URDF。終端機不要混入 Humble 工作區。
+本機需要 `/opt/ros/foxy`、`ros-foxy-navigation2`、`ros-foxy-nav2-bringup`、含 `lslidar_driver` 的工作區，以及含 `wheeltec_uart_bridge` 和 `u_corridor_patrol` 的工作區。這些是外部依賴，不隨本 repository 安裝；請按本機實際路徑載入其 `install/setup.bash`。
 
 ```bash
 source /opt/ros/foxy/setup.bash
-source /home/yu/robot_ws/install/setup.bash
-source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
-cd /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2
-colcon build --symlink-install
+source /path/to/lidar_ws/install/setup.bash
+source /path/to/native_slam/install/setup.bash
+cd /path/to/native_nav2
+colcon build --symlink-install --packages-select u_corridor_nav2
 ```
 
 ## 啟動前檢查
@@ -33,9 +33,9 @@ ping -c 2 192.168.1.200
 
 ```bash
 source /opt/ros/foxy/setup.bash
-source /home/yu/robot_ws/install/setup.bash
-source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-slam/install/setup.bash
-source /home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/install/setup.bash
+source /path/to/lidar_ws/install/setup.bash
+source /path/to/native_slam/install/setup.bash
+source /path/to/native_nav2/install/setup.bash
 export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 export ROS_LOCALHOST_ONLY=1
 export ROS_DOMAIN_ID=42
@@ -43,7 +43,7 @@ export ROS_DOMAIN_ID=42
 
 本機同時有其他 ROS 2 程式時，上面兩個設定讓這套 Foxy 節點只在本機、獨立的 domain 42 通訊。啟動 launch、執行 `ros2 topic`／`ros2 action` 的每個終端機都要設定成相同值；雷射的乙太網路 UDP 連線不受 `ROS_LOCALHOST_ONLY` 影響。2026-12-15 曾因未隔離 DDS 通訊而卡在 `Configuring map_server`，RViz 無法顯示地圖；加入設定並重新啟動後，地圖已載入並在 RViz 顯示。若 Foxy 動作服務仍發現不到，可在所有本機 Foxy 終端機一致地改用未占用的 domain，例如 `ROS_DOMAIN_ID=43`，再重新啟動。
 
-只驗證地圖、定位與規劃，車子不會因 Nav2 目標而行駛：
+啟動硬體驅動以驗證地圖、定位與規劃；車子不會因 Nav2 目標而行駛：
 
 ```bash
 ros2 launch u_corridor_nav2 native_nav2.launch.py use_rviz:=true
@@ -67,15 +67,15 @@ ros2 topic hz /odom
 ros2 run tf2_ros tf2_echo map base_link
 ```
 
-若要使用另一張地圖，把 `.yaml` 與它引用的 `.pgm` 或其他影像檔放到 `src/u_corridor_nav2/maps/`，修改 `src/u_corridor_nav2/launch/native_nav2.launch.py` 的 `map_yaml` 檔名，重新執行 `colcon build --symlink-install` 後再啟動。Launch 會從已安裝的套件目錄載入地圖，不依賴本機使用者路徑。
+若要使用另一張地圖，確認 `.yaml` 的 `image` 路徑能找到 `.pgm`，啟動時指定 `map:=/absolute/path/map.yaml`。預設地圖由套件安裝目錄載入。
 
 ## 行駛模式的限制與保護
 
 `velocity_relay` 只在 `enable_motion:=true` 時啟動，並且只有 `/x10/scan`、`/odom` 和 Nav2 速度命令都持續更新時才轉送非零速度。前進上限是 0.10 m/s、轉向上限是 0.12 rad/s，不轉送倒車速度。前方約 ±20° 內最近有效量測小於 0.65 m 時停止前進；周圍任何有效量測小於 0.40 m 時停止所有移動。雷射或里程計逾時 0.6 秒、Nav2 命令逾時 0.4 秒，或 `/cmd_vel` 出現另一個發布者時，也會送出零速度。底盤 bridge 另有 0.5 秒命令逾時。這些數值可在 `src/u_corridor_nav2/config/nav2_params.yaml` 的 `velocity_relay` 區塊調整。
 
-目前使用本專案的 `navigate_with_recovery.xml` 行為樹：先規劃並追蹤，追蹤失敗時才清除 costmap、執行恢復並重算路徑。此設定避免 Foxy 預設每秒重規劃時在實車測試中出現的 `send_goal failed`。它不會在追蹤中持續更新全域路徑；遇到動態障礙時，局部 costmap 仍會阻擋路徑，但完整恢復行為尚未做實車驗證。
+目前候選 `navigate_with_recovery.xml` 行為樹：先規劃並追蹤；失敗時清除 costmap、等待 2 秒，最多重試兩次。原樹已另存 `navigate_with_recovery_baseline.xml`，含 Spin 與 6 次重試；候選組不載入 BackUp。完整恢復行為尚未做實車驗證。
 
-`robot_radius: 0.25` m、膨脹半徑 0.45 m，以及 DWB 的速度與加速度仍是初始設定。URDF 車體碰撞盒的角落旋轉半徑約 0.30 m，已大於目前 `robot_radius`；下次進入狹窄走廊前應量測完整車體與輪子、修正 footprint，並核對雷射外參、里程計尺度與急停。
+`robot_radius: 0.25` m、膨脹半徑 0.45 m，以及 DWB 的加減速度仍是初始設定。URDF 車體碰撞盒的角落旋轉半徑約 0.30 m，已大於目前 `robot_radius`；下次進入狹窄走廊前應量測完整車體與輪子、修正 footprint，並核對雷射外參、里程計尺度與急停。
 
 ## 2026-12-14 本機驗證結果
 
@@ -100,6 +100,22 @@ ros2 launch u_corridor_nav2 native_nav2.launch.py \
   output_dir:=/absolute/path/experiments
 ```
 
-預設選 speed_matched；nav2_params.yaml 保留原設定。完整實驗設定在 src/u_corridor_nav2/config：baseline 完全保留原參數；speed_matched 只匹配 DWB 上限；prediction 在速度匹配基礎上改 sim_time=3.0、vx_samples=10、vtheta_samples=21；alignment 在速度匹配基礎上改 PathAlign/GoalAlign=16/12、forward distance=0.3。enable_motion 預設 false。資料記錄可獨立 `ros2 run u_corridor_nav2 record_navigation_data --ros-args -p output_dir:=/absolute/path/experiments`。
+預設選 speed_matched 與無移動 Recovery；nav2_params.yaml 保留原設定。若要重現原始 Baseline，須同時指定 `params_file:=/absolute/path/nav2_baseline.yaml` 和 `bt_xml:=/absolute/path/navigate_with_recovery_baseline.xml`；原樹含 Spin，僅供比較，不代表可安全實車執行。完整實驗設定在 src/u_corridor_nav2/config：baseline 完全保留原參數；speed_matched 匹配 DWB 上限並使用無移動 Recovery；prediction 在速度匹配基礎上改 sim_time=3.0、vx_samples=10、vtheta_samples=21；alignment 在速度匹配基礎上改 PathAlign/GoalAlign=16/12、forward distance=0.3。enable_motion 預設 false。資料記錄可獨立 `ros2 run u_corridor_nav2 record_navigation_data --ros-args -p output_dir:=/absolute/path/experiments`。
 
-Relay 診斷為 /velocity_relay/diagnostics 的 std_msgs/String JSON，5 Hz，包含前左左右後及全周距離、原命令、最終命令、timeout、限幅及停止原因。安全門檻仍為前方 0.65 m、周圍 0.40 m。旋轉恢復仍可能被安全門檻阻擋。Footprint 必須用實測尺寸產生另存設定，詳見實驗程序。
+Relay 診斷為 /velocity_relay/diagnostics 的 std_msgs/String JSON，5 Hz，包含前、左、右、後及全周距離、原命令、最終命令、逾時、速度限幅、倒車禁止、安全停止及停止原因。安全門檻仍為前方 0.65 m、周圍 0.40 m。原始 Spin 可能被安全門檻阻擋；候選流程已停用 Spin。Footprint 必須用實測尺寸產生另存設定，詳見實驗程序。
+
+## 第一階段：無外部設備的軟體檢查
+
+目前未連接光達或底盤時，**不要執行** `native_nav2.launch.py`；即使 `enable_motion:=false`，完整 Launch 仍會啟動 LiDAR 與 UART Bridge。純軟體檢查只執行下列命令，不發布任何 ROS 速度命令：
+
+```bash
+source /opt/ros/foxy/setup.bash
+cd /path/to/native_nav2
+python3 -m pytest -q tests
+python3 -m compileall -q src/u_corridor_nav2 scripts tests
+colcon build --symlink-install --packages-select u_corridor_nav2
+colcon test --packages-select u_corridor_nav2
+colcon test-result --verbose
+```
+
+四組參數的差異見 [實驗說明](experiments/README.md)；安全架構與軟體分析見 [系統架構](docs/system_architecture.md)。實車待驗證工作集中於 [待驗證清單](docs/hardware_validation_pending.md)。原始地圖、Baseline、實車報告及既有實驗資料保留。長期可將雷射、UART 與 URDF 統一收在 `robot_base` 工作區，SLAM 留在 `native_slam`，此套件只管理 Nav2、Relay 與實驗工具；遷移前以目前三個外部套件的 package 名稱及 topic/TF 介面為準。

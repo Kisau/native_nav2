@@ -31,8 +31,7 @@ def generate_launch_description():
              output='screen', parameters=[params], remappings=safe_velocity),
         Node(package='nav2_bt_navigator', executable='bt_navigator', name='bt_navigator',
              output='screen', parameters=[params, {
-                 'default_bt_xml_filename': str(share / 'behavior_trees' /
-                                                'navigate_with_recovery.xml')}]),
+                 'default_bt_xml_filename': LaunchConfiguration('bt_xml')}]),
         Node(package='nav2_waypoint_follower', executable='waypoint_follower',
              name='waypoint_follower', output='screen', parameters=[params]),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
@@ -45,6 +44,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('map', default_value=str(share / 'maps' / 'map_20261212_034225.yaml')),
         DeclareLaunchArgument('params_file', default_value=str(share / 'config' / 'nav2_dwb_speed_matched.yaml')),
+        DeclareLaunchArgument('bt_xml', default_value=str(share / 'behavior_trees' / 'navigate_with_recovery.xml')),
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('enable_motion', default_value='false'),
         DeclareLaunchArgument('record_data', default_value='false'),
