@@ -1,6 +1,8 @@
 # 實驗資料
 
-2026-12-16 的 `nav2_dwb_030_straight_candidate.yaml` 是在原 0.30 速度候選檔上只調整 PathAlign、GoalAlign 權重與前視距離的直線實驗組；差異及控制變因見 [直線分析](../docs/straight_line_analysis_2026-12-16.md)。尚未經實車驗證。
+三份 CSV、兩次巡邏紀錄及下一步修改順序，見 [2026-12-18 實驗審查](../docs/experiment_review_2026-12-18.md)。其中區分導航 session、目標成功比例及整圈完成，並重新計算任務期間的命令頻率。
+
+2026-12-16 的 `nav2_dwb_030_straight_candidate.yaml` 是在原 0.30 速度候選檔上只調整 PathAlign、GoalAlign 權重與前視距離的直線實驗組；差異及控制變因見 [直線分析](../docs/straight_line_analysis_2026-12-16.md)。後續 `20261216_165604_706439` 已保存該組的實車資料；單次比較尚未證明追蹤表現改善，詳見上述審查。
 
 record_data:=true 時每輪建立獨立時間戳目錄，包含 events.csv、metadata.json、選取的完整參數、地圖 YAML 與其相對路徑引用的影像檔。資料為事件格式，data 欄是 JSON：odom/amcl pose、global_path/local_path 點列、nav_cmd/relay_cmd、diagnostic、task_status。每筆保留接收 ROS 時間、來源時間和 frame。Twist 沒有來源 stamp，僅有接收時間。Local path 若未發布則沒有該事件。
 

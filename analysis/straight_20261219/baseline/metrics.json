@@ -1,0 +1,309 @@
+{
+  "selection": {
+    "start_receive": 1797398512.1337867,
+    "end_receive": 1797398539.1876578,
+    "duration_s": 27.053871154785156,
+    "reason": "AMCL map x=15–23m、y=-0.5–1.5m 的連續中段；以首末 AMCL 接收時間封閉窗口，排除任務起步、轉角、到點旋轉與取消",
+    "goal_id": "56effb4c2d9c4a47978b52ba19c57e58",
+    "task": {
+      "start": 1797398500.5351155,
+      "end": 1797398582.3568766,
+      "status": 4
+    },
+    "first_amcl": {
+      "x": 15.063444487223956,
+      "y": 0.3289726204101193,
+      "yaw": 0.11607713280366432,
+      "covariance": [
+        0.03313693065550769,
+        0.0014971393206930407,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0014971393206930407,
+        0.0014567321369406893,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.009260235009594083
+      ]
+    },
+    "last_amcl": {
+      "x": 22.962043488271952,
+      "y": 0.35768094320472654,
+      "yaw": 0.036109827748651346,
+      "covariance": [
+        0.025989179315265447,
+        2.5010390646272206e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.5010390646272206e-05,
+        0.0029367606926008166,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.009582701420053956
+      ]
+    }
+  },
+  "analysis_implementation": {
+    "sha256": "a7aa540e38ac948cc0dc386b68622a498a9489fc4b9936b0c2f1461c8f4859c5",
+    "numpy_version": "1.24.4",
+    "matplotlib_version": "3.7.5"
+  },
+  "input_csv": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/experiments/20261216_131856_318504/events.csv",
+  "input_sha256": "bcc14167a5ba4d6bd99391a92c2b9d96290b95be11388c5e4cd1d9b210084bff",
+  "parameter_snapshot_sha256": {
+    "map_file.yaml": "a5edb1d6cfac34ba105e85bffe8a51762104d271b6d37db6389e1d00a02d3838",
+    "params_file.yaml": "7f9db8c866ee6046822e6387b675d286242def83fb9839d20bdeb95a77c853fc"
+  },
+  "time_axis": "recorder ROS receive clock; Twist has no header",
+  "switch_threshold_rad_s": 0.02,
+  "gap_limit_s": 0.3,
+  "source_pair_max_age_s": 0.075,
+  "odom_estimated_length_m": 8.056387616205011,
+  "nav_switches": 9,
+  "relay_switches": 9,
+  "nav_switches_per_m": 1.1171259910455351,
+  "length_complete": true,
+  "relay_diagnostic_command_mismatch_count": 0,
+  "nav_angular_std": 0.20214669126003512,
+  "cross_track_rmse_m": 0.05906028701361195,
+  "cross_track_samples": 117,
+  "missing_plan_samples": 0,
+  "local_plan_tangent_range_rad": 0.0004272460677536126,
+  "timing": {
+    "nav_cmd": {
+      "samples": 270,
+      "max_receive_gap_s": 0.12403488159179688,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "relay_cmd": {
+      "samples": 540,
+      "max_receive_gap_s": 0.08361983299255371,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "odom": {
+      "samples": 541,
+      "max_receive_gap_s": 0.07251524925231934,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 541,
+        "min": 0.0020084381103515625,
+        "median": 0.003815174102783203,
+        "max": 0.024889469146728516
+      }
+    },
+    "amcl": {
+      "samples": 117,
+      "max_receive_gap_s": 0.264129638671875,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 117,
+        "min": 0.02129220962524414,
+        "median": 0.03763532638549805,
+        "max": 0.06414270401000977
+      }
+    },
+    "diagnostic": {
+      "samples": 117,
+      "max_receive_gap_s": 0.25946903228759766,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    }
+  },
+  "reversal_observations": [
+    {
+      "time": 1797398516.4822874,
+      "sign": 1,
+      "first_same_sign_observation_s": 0.990027904510498,
+      "old_direction_samples_before_match": 11,
+      "samples": 20,
+      "censored": false
+    },
+    {
+      "time": 1797398520.1032298,
+      "sign": -1,
+      "first_same_sign_observation_s": null,
+      "old_direction_samples_before_match": 2,
+      "samples": 2,
+      "censored": true
+    },
+    {
+      "time": 1797398520.1880379,
+      "sign": 1,
+      "first_same_sign_observation_s": 0.034487009048461914,
+      "old_direction_samples_before_match": 0,
+      "samples": 14,
+      "censored": false
+    },
+    {
+      "time": 1797398520.8819597,
+      "sign": -1,
+      "first_same_sign_observation_s": 0.5900728702545166,
+      "old_direction_samples_before_match": 7,
+      "samples": 20,
+      "censored": false
+    },
+    {
+      "time": 1797398524.9793818,
+      "sign": 1,
+      "first_same_sign_observation_s": 0.9545705318450928,
+      "old_direction_samples_before_match": 14,
+      "samples": 20,
+      "censored": false
+    },
+    {
+      "time": 1797398529.8830752,
+      "sign": -1,
+      "first_same_sign_observation_s": 0.3417365550994873,
+      "old_direction_samples_before_match": 3,
+      "samples": 20,
+      "censored": false
+    },
+    {
+      "time": 1797398534.2790666,
+      "sign": 1,
+      "first_same_sign_observation_s": 0.44363903999328613,
+      "old_direction_samples_before_match": 6,
+      "samples": 20,
+      "censored": false
+    },
+    {
+      "time": 1797398538.8786404,
+      "sign": -1,
+      "first_same_sign_observation_s": null,
+      "old_direction_samples_before_match": 2,
+      "samples": 4,
+      "censored": true
+    },
+    {
+      "time": 1797398539.0801644,
+      "sign": 1,
+      "first_same_sign_observation_s": 0.041837215423583984,
+      "old_direction_samples_before_match": 0,
+      "samples": 2,
+      "censored": false
+    }
+  ],
+  "identified_actuator_delay_s": null,
+  "identified_deadband_rad_s": null,
+  "small_command_observations": {
+    "command_band_rad_s": [
+      0,
+      0.1
+    ],
+    "samples": 156,
+    "odom_abs_w": {
+      "count": 156,
+      "min": 0.0,
+      "median": 0.07,
+      "max": 0.311
+    },
+    "below_switch_threshold": 25
+  },
+  "heading_increment_residual_abs_rad": {
+    "count": 116,
+    "min": 2.2142380947443027e-05,
+    "median": 0.00342856150001258,
+    "max": 0.016430136580359134
+  },
+  "amcl_odom_source_pairs": 117,
+  "amcl_missing_source_pairs": 0,
+  "small_command_holds": [
+    {
+      "start": 1797398515.3798292,
+      "end": 1797398515.9358704,
+      "command_w": -0.10000000000000002,
+      "observed_hold_s": 0.5560412406921387,
+      "settle_exclusion_s": 0.2,
+      "odom_samples": 7,
+      "odom_w_median": -0.12,
+      "odom_abs_w_max": 0.124,
+      "low_response_samples": 0,
+      "max_receive_gap_s": 0.0628652572631836
+    },
+    {
+      "start": 1797398524.4793897,
+      "end": 1797398524.933319,
+      "command_w": -0.033333333333333354,
+      "observed_hold_s": 0.45392942428588867,
+      "settle_exclusion_s": 0.2,
+      "odom_samples": 6,
+      "odom_w_median": -0.07849999999999999,
+      "odom_abs_w_max": 0.145,
+      "low_response_samples": 2,
+      "max_receive_gap_s": 0.05997657775878906
+    }
+  ],
+  "correction_threshold_rad": 0.02,
+  "correction_proxy_events": []
+}

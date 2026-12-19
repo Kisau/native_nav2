@@ -1,0 +1,265 @@
+{
+  "selection": {
+    "start_receive": 1797658926.06,
+    "end_receive": 1797658934.46,
+    "duration_s": 8.400000095367432,
+    "reason": "AMCL x約6.3至8.6m；global plan起始直線部分，排除起步與後段彎道",
+    "goal_id": "c8abeac572333b7c56cdaebf7f06cb61",
+    "task": {
+      "start": 1797658918.8097186,
+      "end": 1797658991.4330184,
+      "status": 4
+    },
+    "first_amcl": {
+      "x": 6.348443992851843,
+      "y": 0.47698553298824864,
+      "yaw": 0.01935640614163525,
+      "covariance": [
+        0.14026050540777515,
+        0.0019651960900902653,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0019651960900902653,
+        0.0014866458254892403,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.006016425139253095
+      ]
+    },
+    "last_amcl": {
+      "x": 8.597451324398032,
+      "y": 0.3899604953862765,
+      "yaw": 0.08026997703217535,
+      "covariance": [
+        0.0653316875266995,
+        -0.0008292839931309051,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0008292839931309051,
+        0.0014148309099147076,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.006380144592112109
+      ]
+    }
+  },
+  "analysis_implementation": {
+    "sha256": "a7aa540e38ac948cc0dc386b68622a498a9489fc4b9936b0c2f1461c8f4859c5",
+    "numpy_version": "1.24.4",
+    "matplotlib_version": "3.7.5"
+  },
+  "input_csv": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/experiments/guided_20261219_134125_293133284/20261219_134128_571569/events.csv",
+  "input_sha256": "134d5d441e76b6480d965b474214d4e9837c15b88d1f9870baf4a97aa36c6bef",
+  "parameter_snapshot_sha256": {
+    "map_file.yaml": "a5edb1d6cfac34ba105e85bffe8a51762104d271b6d37db6389e1d00a02d3838",
+    "params_file.yaml": "92d7e1e9f9675d3a37280f1904e696f479e5c3cad5d304b80328a09183c2688a"
+  },
+  "time_axis": "recorder ROS receive clock; Twist has no header",
+  "switch_threshold_rad_s": 0.02,
+  "gap_limit_s": 0.3,
+  "source_pair_max_age_s": 0.075,
+  "odom_estimated_length_m": 2.4989671347749995,
+  "nav_switches": 2,
+  "relay_switches": 2,
+  "nav_switches_per_m": 0.8003306534801926,
+  "length_complete": true,
+  "relay_diagnostic_command_mismatch_count": 0,
+  "nav_angular_std": 0.15019610583384296,
+  "cross_track_rmse_m": 0.06889139538145553,
+  "cross_track_samples": 39,
+  "missing_plan_samples": 0,
+  "local_plan_tangent_range_rad": 0.03137690908074663,
+  "timing": {
+    "nav_cmd": {
+      "samples": 84,
+      "max_receive_gap_s": 0.11569023132324219,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "relay_cmd": {
+      "samples": 168,
+      "max_receive_gap_s": 0.07649612426757812,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "odom": {
+      "samples": 168,
+      "max_receive_gap_s": 0.11387276649475098,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 168,
+        "min": 0.0020842552185058594,
+        "median": 0.003915667533874512,
+        "max": 0.023675918579101562
+      }
+    },
+    "amcl": {
+      "samples": 39,
+      "max_receive_gap_s": 0.29804515838623047,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 39,
+        "min": 0.020353317260742188,
+        "median": 0.03382372856140137,
+        "max": 0.07102155685424805
+      }
+    },
+    "diagnostic": {
+      "samples": 34,
+      "max_receive_gap_s": 0.26392507553100586,
+      "receive_gaps_over_limit": 0,
+      "source_to_receive_s": {
+        "count": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    }
+  },
+  "reversal_observations": [
+    {
+      "time": 1797658927.0280075,
+      "sign": 1,
+      "first_same_sign_observation_s": null,
+      "old_direction_samples_before_match": 10,
+      "samples": 20,
+      "censored": true
+    },
+    {
+      "time": 1797658931.9176128,
+      "sign": -1,
+      "first_same_sign_observation_s": 0.28504490852355957,
+      "old_direction_samples_before_match": 3,
+      "samples": 21,
+      "censored": false
+    }
+  ],
+  "identified_actuator_delay_s": null,
+  "identified_deadband_rad_s": null,
+  "small_command_observations": {
+    "command_band_rad_s": [
+      0,
+      0.1
+    ],
+    "samples": 77,
+    "odom_abs_w": {
+      "count": 77,
+      "min": 0.0,
+      "median": 0.051,
+      "max": 0.286
+    },
+    "below_switch_threshold": 22
+  },
+  "heading_increment_residual_abs_rad": {
+    "count": 36,
+    "min": 4.624937092295722e-05,
+    "median": 0.004105690608986495,
+    "max": 0.010506921947411776
+  },
+  "amcl_odom_source_pairs": 37,
+  "amcl_missing_source_pairs": 2,
+  "small_command_holds": [
+    {
+      "start": 1797658930.8183172,
+      "end": 1797658931.282791,
+      "command_w": 0.09999999999999998,
+      "observed_hold_s": 0.4644737243652344,
+      "settle_exclusion_s": 0.2,
+      "odom_samples": 6,
+      "odom_w_median": 0.149,
+      "odom_abs_w_max": 0.206,
+      "low_response_samples": 0,
+      "max_receive_gap_s": 0.09548068046569824
+    },
+    {
+      "start": 1797658931.9176128,
+      "end": 1797658933.0680463,
+      "command_w": -0.033333333333333354,
+      "observed_hold_s": 1.1504335403442383,
+      "settle_exclusion_s": 0.2,
+      "odom_samples": 19,
+      "odom_w_median": 0.024,
+      "odom_abs_w_max": 0.105,
+      "low_response_samples": 6,
+      "max_receive_gap_s": 0.0935964584350586
+    },
+    {
+      "start": 1797658933.1200988,
+      "end": 1797658934.1678312,
+      "command_w": -0.10000000000000002,
+      "observed_hold_s": 1.0477323532104492,
+      "settle_exclusion_s": 0.2,
+      "odom_samples": 17,
+      "odom_w_median": 0.01,
+      "odom_abs_w_max": 0.058,
+      "low_response_samples": 7,
+      "max_receive_gap_s": 0.0984809398651123
+    }
+  ],
+  "correction_threshold_rad": 0.02,
+  "correction_proxy_events": []
+}

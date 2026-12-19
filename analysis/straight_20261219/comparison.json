@@ -1,0 +1,55 @@
+{
+  "saved_snapshot_changes": [
+    {
+      "parameter": "controller_server.ros__parameters.FollowPath.GoalAlign.forward_point_distance",
+      "baseline": 0.1,
+      "straight": 0.3
+    },
+    {
+      "parameter": "controller_server.ros__parameters.FollowPath.GoalAlign.scale",
+      "baseline": 24.0,
+      "straight": 12.0
+    },
+    {
+      "parameter": "controller_server.ros__parameters.FollowPath.PathAlign.forward_point_distance",
+      "baseline": 0.1,
+      "straight": 0.3
+    },
+    {
+      "parameter": "controller_server.ros__parameters.FollowPath.PathAlign.scale",
+      "baseline": 32.0,
+      "straight": 16.0
+    }
+  ],
+  "historical_bridge_params": "not recorded; cannot infer from current YAML",
+  "metrics": {
+    "baseline": {
+      "nav_switches": 9,
+      "relay_switches": 9,
+      "nav_switches_per_m": 1.1171259910455351,
+      "odom_estimated_length_m": 8.056387616205011,
+      "nav_angular_std": 0.20214669126003512,
+      "cross_track_rmse_m": 0.05906028701361195,
+      "heading_increment_residual_abs_rad": {
+        "count": 116,
+        "min": 2.2142380947443027e-05,
+        "median": 0.00342856150001258,
+        "max": 0.016430136580359134
+      }
+    },
+    "straight_candidate": {
+      "nav_switches": 13,
+      "relay_switches": 13,
+      "nav_switches_per_m": 1.6168288742915253,
+      "odom_estimated_length_m": 8.040430379929008,
+      "nav_angular_std": 0.16279214193637112,
+      "cross_track_rmse_m": 0.08639879657289654,
+      "heading_increment_residual_abs_rad": {
+        "count": 114,
+        "min": 9.061060849102631e-05,
+        "median": 0.0038620195839726076,
+        "max": 0.015165199066780329
+      }
+    }
+  }
+}

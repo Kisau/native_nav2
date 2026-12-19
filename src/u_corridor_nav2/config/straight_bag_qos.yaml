@@ -1,0 +1,62 @@
+# Foxy rosbag2 overrides. Confirm offered publisher QoS with capture_runtime.py.
+# Sensor subscriptions accept best_effort AND reliable publishers.
+/x10/scan:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile
+/odom:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile
+/imu/data_raw:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile
+/tf:
+  history: keep_last
+  depth: 100
+  reliability: best_effort
+  durability: volatile
+/tf_static:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/amcl_pose:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/rosout:
+  history: keep_last
+  depth: 1000
+  reliability: reliable
+  durability: transient_local
+/navigate_to_pose/_action/status:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: transient_local
+/plan:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: volatile
+/nav2_cmd_vel:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: volatile
+/cmd_vel:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: volatile
+/velocity_relay/diagnostics:
+  history: keep_last
+  depth: 100
+  reliability: reliable
+  durability: volatile

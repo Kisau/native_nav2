@@ -1,0 +1,16 @@
+{
+  "params_file": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/src/u_corridor_nav2/config/nav2_dwb_030_straight_candidate.yaml",
+  "map_file": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/install/u_corridor_nav2/share/u_corridor_nav2/maps/map_20261212_034225.yaml",
+  "bridge_params": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/src/u_corridor_nav2/config/bridge_030_candidate.yaml",
+  "bt_xml": "/home/yu/ros2_ws/5floor_newproject/native_foxy/u-corridor-nav2/install/u_corridor_nav2/share/u_corridor_nav2/behavior_trees/navigate_with_recovery.xml",
+  "enable_motion": true,
+  "start_bridge": true,
+  "input_snapshot_status": {
+    "params_file": "saved",
+    "map_file": "saved",
+    "bridge_params": "saved",
+    "bt_xml": "saved"
+  },
+  "clock_notes": "receive_time=recorder ROS clock; source_time=message header; Twist has no source stamp; odom stamp is host UART processing time",
+  "effective_parameters": "Run scripts/capture_runtime.py after startup and before goal; file snapshots alone do not prove effective parameters"
+}
